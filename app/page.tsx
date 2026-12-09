@@ -1,8 +1,5 @@
-
 const Home = () => {
-  return (
-    <h1 className='text-3xl text-pink-400'>Welcome to DevFlow</h1>
-  )
-}
+  return <h1 className="font-space-grotesk text-3xl text-link-100 ">Welcome to DevFlow</h1>;
+};
 
-export default Home
+export default Home;
