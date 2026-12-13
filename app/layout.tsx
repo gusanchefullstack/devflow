@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { Providers } from "@/context/Theme";
+import { cn } from "@/lib/utils";
+
 
 const inter = localFont({
   src: [
@@ -30,8 +33,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+    <html
+      suppressHydrationWarning
+      lang="en"
+      className={cn("h-full", "antialiased", inter.variable, spaceGrotesk.variable, "font-sans")}
+    >
+      <body className="background-light850_dark100 flex min-h-full flex-col">
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }
