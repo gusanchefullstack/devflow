@@ -6,6 +6,7 @@ import type { FormEvent, HTMLInputAutoCompleteAttribute, HTMLInputTypeAttribute 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import ROUTES from "@/constants/routes";
 
 type AuthFormType = "SIGN_IN" | "SIGN_UP";
 
@@ -29,8 +30,8 @@ const FIELDS: Record<AuthFormType, Field[]> = {
 };
 
 const FOOTER: Record<AuthFormType, { text: string; linkLabel: string; href: string }> = {
-  SIGN_IN: { text: "Don't have an account?", linkLabel: "Sign up", href: "/sign-up" },
-  SIGN_UP: { text: "Already have an account?", linkLabel: "Sign in", href: "/sign-in" },
+  SIGN_IN: { text: "Don't have an account?", linkLabel: "Sign up", href: ROUTES.SIGN_UP },
+  SIGN_UP: { text: "Already have an account?", linkLabel: "Sign in", href: ROUTES.SIGN_IN },
 };
 
 const inputClasses =

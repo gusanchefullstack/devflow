@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import SocialAuthForm from "@/components/forms/SocialAuthForm";
 
 const AuthLayout = ({ children }: LayoutProps<"/">) => {
@@ -10,7 +12,10 @@ const AuthLayout = ({ children }: LayoutProps<"/">) => {
           <div className="flex flex-col gap-9">
             {/* Page-specific content: sign-in or sign-up header + form */}
             {children}
-            <SocialAuthForm />
+            {/* useSearchParams in SocialAuthForm needs a Suspense boundary */}
+            <Suspense>
+              <SocialAuthForm />
+            </Suspense>
           </div>
         </section>
       </main>
