@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { SessionProvider } from "next-auth/react";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { Providers } from "@/context/Theme";
@@ -33,6 +34,9 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // No server session read here: with Cache Components, awaiting auth() in the root layout
+  // blocks prerendering of every route. SessionProvider fetches the session on the client,
+  // and Server Components call auth() themselves inside a <Suspense> boundary.
   return (
     <html
       suppressHydrationWarning
@@ -40,10 +44,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={cn("h-full", "antialiased", inter.variable, spaceGrotesk.variable, "font-sans")}
     >
       <body className="background-light850_dark100 flex min-h-full flex-col">
-        <Providers>
-          {children}
-          <Toaster richColors position="top-center" />
-        </Providers>
+        <SessionProvider>
+          <Providers>
+            {children}
+            <Toaster richColors position="top-center" />
+          </Providers>
+        </SessionProvider>
       </body>
     </html>
   );

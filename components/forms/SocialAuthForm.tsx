@@ -14,7 +14,7 @@ const socialButtonClasses =
 
 // Auth.js redirects failed sign-ins back here with ?error=<code>
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
-  AccessDenied: "Access was denied. Please authorize DevFlow on GitHub to continue.",
+  AccessDenied: "Access was denied. Please authorize DevFlow to continue.",
   Configuration: "Sign-in is not configured correctly. Please try again later.",
   OAuthAccountNotLinked: "This email is already linked to another sign-in method.",
 };
@@ -36,30 +36,23 @@ const SocialAuthForm = () => {
     return () => clearTimeout(timer);
   }, [authError]);
 
-  const handleGitHubSignIn = async () => {
+  const handleSignIn = async (provider: "github" | "google") => {
     try {
-      await signIn("github", { redirectTo: ROUTES.HOME });
+      await signIn(provider, { redirectTo: ROUTES.HOME });
     } catch (error) {
       toast.error("Sign-in failed", {
-        description: error instanceof Error ? error.message : "Could not reach GitHub. Please try again.",
+        description: error instanceof Error ? error.message : "Could not reach the provider. Please try again.",
       });
     }
   };
 
-  const handleGoogleSignIn = () => {
-    // Only GitHub is configured for now.
-    toast.error("Google sign-in is not available yet", {
-      description: "Please continue with GitHub.",
-    });
-  };
-
   return (
     <div className="flex flex-wrap gap-2.5">
-      <Button type="button" className={socialButtonClasses} onClick={handleGitHubSignIn}>
+      <Button type="button" className={socialButtonClasses} onClick={() => handleSignIn("github")}>
         <Image src="/icons/github.svg" width={20} height={20} alt="" className="invert-colors" />
         Login with GitHub
       </Button>
-      <Button type="button" className={socialButtonClasses} onClick={handleGoogleSignIn}>
+      <Button type="button" className={socialButtonClasses} onClick={() => handleSignIn("google")}>
         <Image src="/icons/google.svg" width={20} height={20} alt="" />
         Login with Google
       </Button>
