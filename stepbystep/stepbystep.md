@@ -35,6 +35,8 @@ The guide is updated every time a feature is added. See the [changelog](#changel
   - [18. Session access and a temporary logout button](#18-session-access-and-a-temporary-logout-button)
 - [Phase 6: Forms and validation](#phase-6-forms-and-validation)
   - [19. Auth form with shadcn Field, React Hook Form and Zod](#19-auth-form-with-shadcn-field-react-hook-form-and-zod)
+- [Phase 7: Responsive navigation](#phase-7-responsive-navigation)
+  - [20. Mobile navigation with shadcn Sheet](#20-mobile-navigation-with-shadcn-sheet)
 - [Git workflow used throughout](#git-workflow-used-throughout)
 - [Pitfalls and lessons learned](#pitfalls-and-lessons-learned)
 - [Verification checklist](#verification-checklist)
@@ -599,6 +601,62 @@ Check by submitting empty (every field shows an error), typing (errors update li
 
 ---
 
+## Phase 7: Responsive navigation
+
+### 20. Mobile navigation with shadcn Sheet
+
+A hamburger button in the Navbar (phones only, `sm:hidden`) opens a left slide-out panel built with shadcn's **Sheet**. The panel holds the logo, the main nav links, and Login/Signup buttons for signed-out visitors. Design: Figma "Mobile-Nav" (260px panel).
+
+```bash
+npx shadcn@latest add sheet
+```
+
+**1. Routes and the link list.** Add the new routes to `constants/routes.ts` (`COMMUNITY`, `COLLECTION`, `JOBS`, `TAGS`, `COMMUNITIES`, `ASK_QUESTION`). Then define the links once in `constants/index.ts`, so the future desktop sidebar can reuse them:
+
+```ts
+export const SIDEBAR_LINKS: NavLink[] = [
+  { imgURL: "/icons/home.svg", route: ROUTES.HOME, label: "Home" },
+  { imgURL: "/icons/users.svg", route: ROUTES.COMMUNITY, label: "Community" },
+  // …Collections, Find Jobs, Tags, Communities, Ask a Question
+];
+```
+
+Reuse icons that already exist in `public/icons`. Only download the ones the project lacks (here `communities.svg` and `cross.svg`, both from Figma).
+
+**2. `NavLinks`** (`components/navigation/mobile-navigation/NavLinks.tsx`, client component):
+
+- `usePathname()` decides which link is active. `/` must match exactly; other routes also match their sub-paths.
+- The active link gets `primary-gradient` and white text. Inactive links get `text-dark300_light900`, and their icons get `invert-colors`, because the SVGs are white and need inverting in light mode.
+- With `isMobileNav`, each link is wrapped in `<SheetClose asChild>`, so tapping a link also closes the panel.
+
+**3. `MobileNavigation`** (client component):
+
+```tsx
+<Sheet>
+  <SheetTrigger asChild>
+    <button aria-label="Open navigation menu" className="sm:hidden">
+      <Image src="/icons/hamburger.svg" width={24} height={24} alt="" className="invert-colors" />
+    </button>
+  </SheetTrigger>
+  <SheetContent side="left" showCloseButton={false}
+    className="bg-light-900! dark:bg-dark-200! w-65 gap-0 border-none px-[21px] pb-9 sm:max-w-none">
+    {/* header: logo with <SheetTitle asChild>, plus <SheetClose> with the cross icon */}
+    <SheetDescription className="sr-only">Main navigation</SheetDescription>
+    <nav className="mt-[66px] flex flex-1 flex-col gap-3.5 overflow-y-auto">
+      <NavLinks isMobileNav />
+    </nav>
+    {status === "unauthenticated" && (/* Login (btn-secondary) + Signup (btn-tertiary light-border-2) */)}
+  </SheetContent>
+</Sheet>
+```
+
+- `useSession()` (from the `SessionProvider` in step 18) hides Login/Signup when the user is signed in, and while the session is still loading.
+- Render `<MobileNavigation />` next to `<Theme />` in the Navbar's right-hand group.
+
+Check at phone width (e.g. 428px) in both themes: the panel opens and closes, link positions match Figma, the active link is highlighted, and tapping a link closes the panel. At desktop width, the hamburger must be hidden.
+
+---
+
 ## Git workflow used throughout
 
 1. Start each feature on a branch made from an up-to-date `main`: `git checkout -b feat/<feature-name>`.
@@ -632,6 +690,8 @@ Never commit `.env.local` or any secrets.
 | Prettier ignore rules have no effect | File saved as `". prettierignore"` | Rename it to `.prettierignore` (done) |
 | TS error: field names not assignable in a generic form | `T` was inferred from partial `defaultValues` | Pass the generic explicitly: `<AuthFormBase<SignInValues> …>` |
 | Right-aligned item in a shadcn `Field` sits on the left | `Field` sets `[&>*]:w-full` | `w-auto! self-end` |
+| Sheet panel is navy, not the design's dark gray | shadcn's `bg-background` beats the custom `background-…` utility | `bg-light-900! dark:bg-dark-200!` |
+| Screenshot shows the sheet cut off on the left | Taken during the slide-in animation | Wait about 1s before measuring or capturing |
 
 ---
 
@@ -654,7 +714,8 @@ In the browser, check both themes, check the console for errors (especially Cach
 
 - Real email/password sign-in and sign-up (needs a database and an Auth.js Credentials provider).
 - Navbar user menu and moving logout out of the home page.
-- Left and right sidebars, mobile navigation.
+- Desktop left sidebar (reuse `SIDEBAR_LINKS` / `NavLinks`) and right sidebar.
+- Pages for the nav routes (community, collection, jobs, tags, communities, ask-question).
 - Database, questions, answers, tags, voting, profiles, search…
 
 ---
@@ -668,3 +729,4 @@ In the browser, check both themes, check the console for errors (especially Cach
 | 2026-12-14 | Auth.js with GitHub and Google, error toasts, session status, temporary logout |
 | 2026-12-14 | This guide created |
 | 2026-12-14 | Auth form rebuilt with shadcn Field, React Hook Form and Zod validation (step 19) |
+| 2026-12-14 | Mobile navigation with shadcn Sheet (step 20) |
