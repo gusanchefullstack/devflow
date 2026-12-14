@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import Navbar from "@/components/navigation/Navbar";
 import { Providers } from "@/context/Theme";
 import { cn } from "@/lib/utils";
 
@@ -40,10 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={cn("h-full", "antialiased", inter.variable, spaceGrotesk.variable, "font-sans")}
     >
       <body className="background-light850_dark100 flex min-h-full flex-col">
-        <Providers>
-          <Navbar />
-          <main className="flex-1 pt-28">{children}</main>
-        </Providers>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
