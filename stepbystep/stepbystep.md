@@ -39,6 +39,7 @@ The guide is updated every time a feature is added. See the [changelog](#changel
   - [20. Mobile navigation with shadcn Sheet](#20-mobile-navigation-with-shadcn-sheet)
   - [21. Placeholder pages for the menu routes](#21-placeholder-pages-for-the-menu-routes)
   - [22. Desktop left sidebar](#22-desktop-left-sidebar)
+  - [23. Right sidebar](#23-right-sidebar)
 - [Git workflow used throughout](#git-workflow-used-throughout)
 - [Pitfalls and lessons learned](#pitfalls-and-lessons-learned)
 - [Verification checklist](#verification-checklist)
@@ -730,6 +731,52 @@ From `sm` up, a sticky left sidebar replaces the hamburger menu. Design: Figma "
 
 Check at three widths (about 1440, 900 and 500px) in both themes: the full sidebar, the icon rail and the hamburger. Also confirm the active link follows the route and the console has no prerender errors.
 
+### 23. Right sidebar
+
+On extra-large screens (`xl` and up), a 330px sidebar on the right shows **Hot Network** questions and **Popular Tags**. Design: Figma "HomePage", `dark-sidebar` frame.
+
+**1. Routes for detail pages.** Use functions in `constants/routes.ts`, so links are built in one place:
+
+```ts
+QUESTION: (id: string) => `/questions/${id}`,
+TAG: (id: string) => `/tags/${id}`,
+```
+
+**2. A reusable `TagCard`** in `components/cards/TagCard.tsx`. It is a pill with an optional icon and an uppercase name, plus an optional question count. It links to `ROUTES.TAG(id)` and will be reused on question cards later:
+
+```tsx
+<Link href={ROUTES.TAG(id)} className="flex-between gap-2">
+  <span className="background-light800_dark300 flex items-center gap-1 rounded-md px-4 py-2">
+    {iconURL && <Image src={iconURL} width={14} height={14} alt="" />}
+    <span className="subtle-medium text-light400_light500 uppercase">{name}</span>
+  </span>
+  {showCount && <span className="small-medium text-dark500_light700">{questions}+</span>}
+</Link>
+```
+
+**3. `components/navigation/RightSidebar.tsx`** is a Server Component, since it has no interactivity:
+
+```tsx
+<aside className="background-light900_dark200 light-border sticky top-0 right-0 flex h-screen w-82.5 shrink-0 flex-col gap-15 overflow-y-auto border-l px-6.5 pt-41 pb-8 max-xl:hidden">
+  <section>
+    <h3 className="h3-bold text-dark200_light900">Hot Network</h3>
+    {/* list of question links; the icon alternates question-orange.svg / question-blue.svg */}
+  </section>
+  <section>
+    <h3 className="h3-bold text-dark200_light900">Popular Tags</h3>
+    {/* <TagCard {...tag} showCount /> for each tag */}
+  </section>
+</aside>
+```
+
+- `pt-41` (164px) puts the "Hot Network" heading where Figma has it, below the fixed Navbar.
+- The questions and tags are **sample data** for now, marked `TODO`. Replace them with database queries later.
+- Icons downloaded from Figma: `question-orange.svg` and `question-blue.svg` in `public/icons/`, plus tag logos in `public/icons/tags/`. The Git logo comes with a mask in Figma that only crops it to its own square, so the plain SVG is enough.
+
+**4. Layout:** render `<RightSidebar />` after `<main>` inside the flex row in `app/(root)/layout.tsx`.
+
+Check at 1440px in both themes (positions against Figma, all icons load). Also confirm the sidebar hides at 1200px and shows again at 1280px (`xl`).
+
 ---
 
 ## Git workflow used throughout
@@ -791,7 +838,7 @@ In the browser, check both themes, check the console for errors (especially Cach
 
 - Real email/password sign-in and sign-up (needs a database and an Auth.js Credentials provider).
 - Navbar user menu and moving logout out of the home page.
-- Right sidebar (Hot Network questions, Popular Tags).
+- Real data for the right sidebar (top questions, popular tags) and the `/questions/[id]` and `/tags/[id]` pages.
 - Real content for the placeholder pages (community, collection, jobs, tags, communities, ask-question).
 - Database, questions, answers, tags, voting, profiles, search…
 
@@ -809,3 +856,4 @@ In the browser, check both themes, check the console for errors (especially Cach
 | 2026-12-14 | Mobile navigation with shadcn Sheet (step 20) |
 | 2026-12-14 | Placeholder pages for the menu routes (step 21) |
 | 2026-12-15 | Desktop left sidebar (step 22); `io()` fix for the session check (step 18) |
+| 2026-12-15 | Right sidebar with Hot Network and Popular Tags (step 23) |

@@ -8,6 +8,8 @@ const ROUTES = {
   TAGS: "/tags",
   COMMUNITIES: "/communities",
   ASK_QUESTION: "/ask-question",
+  QUESTION: (id: string) => `/questions/${id}`,
+  TAG: (id: string) => `/tags/${id}`,
 } as const;
 
 export default ROUTES;
