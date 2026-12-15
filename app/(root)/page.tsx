@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { Suspense } from "react";
 
 import { auth, signOut } from "@/auth";
@@ -7,6 +8,8 @@ import ROUTES from "@/constants/routes";
 // TEMPORARY: session check and logout button for testing auth. Remove once the navbar handles this.
 // Reads the request (cookies), so it renders inside <Suspense> to keep the page shell prerenderable.
 const SessionStatus = async () => {
+  // auth() uses crypto before reading cookies; io() keeps this out of the prerender (Cache Components).
+  await io();
   const session = await auth();
 
   return (

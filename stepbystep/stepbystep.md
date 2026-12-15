@@ -37,6 +37,8 @@ The guide is updated every time a feature is added. See the [changelog](#changel
   - [19. Auth form with shadcn Field, React Hook Form and Zod](#19-auth-form-with-shadcn-field-react-hook-form-and-zod)
 - [Phase 7: Responsive navigation](#phase-7-responsive-navigation)
   - [20. Mobile navigation with shadcn Sheet](#20-mobile-navigation-with-shadcn-sheet)
+  - [21. Placeholder pages for the menu routes](#21-placeholder-pages-for-the-menu-routes)
+  - [22. Desktop left sidebar](#22-desktop-left-sidebar)
 - [Git workflow used throughout](#git-workflow-used-throughout)
 - [Pitfalls and lessons learned](#pitfalls-and-lessons-learned)
 - [Verification checklist](#verification-checklist)
@@ -486,6 +488,7 @@ const handleSignIn = async (provider: "github" | "google") => {
 ```tsx
 // app/(root)/page.tsx
 const SessionStatus = async () => {
+  await io(); // from "next/cache": auth() uses crypto, which can't run during prerendering
   const session = await auth();
   return (
     <>
@@ -623,7 +626,7 @@ export const SIDEBAR_LINKS: NavLink[] = [
 
 Reuse icons that already exist in `public/icons`. Only download the ones the project lacks (here `communities.svg` and `cross.svg`, both from Figma).
 
-**2. `NavLinks`** (`components/navigation/mobile-navigation/NavLinks.tsx`, client component):
+**2. `NavLinks`** (`components/navigation/NavLinks.tsx`, client component, shared with the desktop sidebar in step 22):
 
 - `usePathname()` decides which link is active. `/` must match exactly; other routes also match their sub-paths.
 - The active link gets `primary-gradient` and white text. Inactive links get `text-dark300_light900`, and their icons get `invert-colors`, because the SVGs are white and need inverting in light mode.
@@ -654,6 +657,78 @@ Reuse icons that already exist in `public/icons`. Only download the ones the pro
 - Render `<MobileNavigation />` next to `<Theme />` in the Navbar's right-hand group.
 
 Check at phone width (e.g. 428px) in both themes: the panel opens and closes, link positions match Figma, the active link is highlighted, and tapping a link closes the panel. At desktop width, the hamburger must be hidden.
+
+### 21. Placeholder pages for the menu routes
+
+So that no menu link leads to a 404, each route gets a basic page inside `app/(root)/`, which gives it the Navbar:
+
+```
+app/(root)/community/page.tsx      → /community
+app/(root)/collection/page.tsx     → /collection
+app/(root)/jobs/page.tsx           → /jobs
+app/(root)/tags/page.tsx           → /tags
+app/(root)/communities/page.tsx    → /communities
+app/(root)/ask-question/page.tsx   → /ask-question
+```
+
+They all share one small component, `components/PagePlaceholder.tsx` (title, description, "Coming soon."). Each page also sets its own browser-tab title:
+
+```tsx
+import type { Metadata } from "next";
+import PagePlaceholder from "@/components/PagePlaceholder";
+
+export const metadata: Metadata = { title: "Tags | DevFlow" };
+
+const TagsPage = () => <PagePlaceholder title="Tags" description="Explore questions by technology and topic." />;
+export default TagsPage;
+```
+
+These pages are static (no request data), so they prerender fine with Cache Components. Replace each placeholder when the real feature is built.
+
+### 22. Desktop left sidebar
+
+From `sm` up, a sticky left sidebar replaces the hamburger menu. Design: Figma "HomePage", `Menu` frame (265px wide).
+
+**Responsive behaviour:**
+
+| Width | Navigation |
+| --- | --- |
+| below `sm` | Hidden (`max-sm:hidden`); the mobile Sheet from step 20 is used |
+| `sm` to `lg` | Icon-only rail: labels get `max-lg:hidden`, links get `max-lg:justify-center` |
+| `lg` and up | Full 265px sidebar (`lg:w-66.25`) with labels |
+
+**`components/navigation/LeftSidebar.tsx`** (client component):
+
+```tsx
+<aside className="background-light900_dark200 light-border sticky top-0 left-0 flex h-screen flex-col justify-between overflow-y-auto border-r px-6 pt-37 pb-8 max-sm:hidden lg:w-66.25">
+  <nav aria-label="Main" className="flex flex-col gap-6">
+    <NavLinks />
+  </nav>
+  {/* bottom: Logout when signed in, Login/Signup when signed out */}
+</aside>
+```
+
+- `pt-37` (148px) clears the fixed Navbar, so the first link lines up with Figma. The logo stays in the Navbar.
+- `NavLinks` is reused. Without `isMobileNav` it renders the desktop sizes: 18px text (`base-bold` active, `base-medium` inactive), 24px icons and 24px gaps. Each link gets an `aria-label`, so the icon-only rail still has accessible names.
+- **Bottom:**
+  - Signed in: a **Logout** button calls `signOut({ redirectTo: ROUTES.SIGN_IN })` from `next-auth/react`, with the Figma `logout.svg` icon.
+  - Signed out: **Login** and **Signup** buttons, which show only the `account.svg` / `sign-up.svg` icons on the rail.
+
+**Layout** in `app/(root)/layout.tsx`, with the sidebar and content side by side:
+
+```tsx
+<>
+  <Navbar />
+  <div className="flex flex-1">
+    <LeftSidebar />
+    <main className="min-w-0 flex-1 pt-28">{children}</main>
+  </div>
+</>
+```
+
+`min-w-0` lets long content shrink inside the flex row instead of pushing the page wider.
+
+Check at three widths (about 1440, 900 and 500px) in both themes: the full sidebar, the icon rail and the hamburger. Also confirm the active link follows the route and the console has no prerender errors.
 
 ---
 
@@ -691,6 +766,8 @@ Never commit `.env.local` or any secrets.
 | TS error: field names not assignable in a generic form | `T` was inferred from partial `defaultValues` | Pass the generic explicitly: `<AuthFormBase<SignInValues> …>` |
 | Right-aligned item in a shadcn `Field` sits on the left | `Field` sets `[&>*]:w-full` | `w-auto! self-end` |
 | Sheet panel is navy, not the design's dark gray | shadcn's `bg-background` beats the custom `background-…` utility | `bg-light-900! dark:bg-dark-200!` |
+| A new route keeps returning 404 in `next dev` although the file is correct | The dev server missed one of several folders created at once; touching the file didn't help | Rename the folder away and back (or restart `next dev`) |
+| `crypto.getRandomValues()` prerender error on a page that calls `auth()` inside `<Suspense>` | Auth.js uses crypto before reading cookies, and Cache Components still prerenders that component | Call `await io()` (from `next/cache`) before `auth()` |
 | Screenshot shows the sheet cut off on the left | Taken during the slide-in animation | Wait about 1s before measuring or capturing |
 
 ---
@@ -714,8 +791,8 @@ In the browser, check both themes, check the console for errors (especially Cach
 
 - Real email/password sign-in and sign-up (needs a database and an Auth.js Credentials provider).
 - Navbar user menu and moving logout out of the home page.
-- Desktop left sidebar (reuse `SIDEBAR_LINKS` / `NavLinks`) and right sidebar.
-- Pages for the nav routes (community, collection, jobs, tags, communities, ask-question).
+- Right sidebar (Hot Network questions, Popular Tags).
+- Real content for the placeholder pages (community, collection, jobs, tags, communities, ask-question).
 - Database, questions, answers, tags, voting, profiles, search…
 
 ---
@@ -730,3 +807,5 @@ In the browser, check both themes, check the console for errors (especially Cach
 | 2026-12-14 | This guide created |
 | 2026-12-14 | Auth form rebuilt with shadcn Field, React Hook Form and Zod validation (step 19) |
 | 2026-12-14 | Mobile navigation with shadcn Sheet (step 20) |
+| 2026-12-14 | Placeholder pages for the menu routes (step 21) |
+| 2026-12-15 | Desktop left sidebar (step 22); `io()` fix for the session check (step 18) |
